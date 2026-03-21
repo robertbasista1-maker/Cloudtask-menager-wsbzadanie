@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: cloud_db
+    restart: always
+    environment:
+      POSTGRES_DB: cloud_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432" # Baza danych na standardowym porcie, nie na 8080!
+    networks:
+      - cloud-network
+
+  backend:
+    build: ./backend
+    container_name: cloud_backend
+    ports:
+      - "8081:8081"
+    depends_on:
+      - db
+    environment:
+      - DATABASE_URL=postgres://user:password@db:5432/cloud_db
+    networks:
+      - cloud-network
+
+  frontend:
+    build: ./frontend
+    container_name: cloud_frontend
+    ports:
+      - "8082:80" # To jest Twój cel dla punktu 3.5
+    environment:
+      - VITE_API_URL=http://localhost:8081
+    networks:
+      - cloud-network
+
+networks:
+  cloud-network:
+    driver: bridge
