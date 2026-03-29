@@ -1,15 +1,19 @@
-FROM node:20-alpine
-WORKDIR /app
-
-# Kopiujemy pliki zależności
-COPY package*.json ./
-RUN npm install
-
-# Kopiujemy resztę kodu
+# Etap budowania
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
 COPY . .
+RUN dotnet restore
+RUN dotnet publish -c Release -o /app/publish
 
-# Wystawiamy port, na którym działa Twój Express (zgodnie z .env to 8081)
-EXPOSE 8081
+# Etap końcowy (Runtime)
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app/publish .
 
-# Komenda startowa
-CMD ["node", "index.js"]
+# Instalacja bibliotek językowych (naprawia błąd en-us)
+RUN apt-get update && apt-get install -y libicu-dev
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "CloudBackend.dll"]
